@@ -1,0 +1,28 @@
+# Yavaş internetten parça parça gelen oyun dosyasını birleştirir, kodunu denetler ve sürüme ekler.
+name: birlestir
+on:
+  workflow_dispatch:
+    inputs:
+      surum: { description: "Sürüm etiketi (v1.3)", required: true }
+      ad: { description: "Dosya adı", required: true }
+      on_ek: { description: "Parçaların ortak adı", required: true }
+      sha: { description: "SHA-256", required: true }
+permissions:
+  contents: write
+jobs:
+  birlestir:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SURUM: ${{ inputs.surum }}
+      AD: ${{ inputs.ad }}
+      ON_EK: ${{ inputs.on_ek }}
+      SHA: ${{ inputs.sha }}
+    steps:
+      - run: |
+          set -euo pipefail
+          mkdir p && gh release download yukleme --dir p --pattern "${ON_EK}*"
+          cat p/* > "$AD"
+          echo "$SHA  $AD" | sha256sum -c -
+          gh release upload "$SURUM" "$AD" --clobber
